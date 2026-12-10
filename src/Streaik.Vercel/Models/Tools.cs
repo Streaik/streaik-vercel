@@ -21,6 +21,10 @@ public class Tool
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? DeferLoading { get; set; }
 
+    [JsonPropertyName("async")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Async { get; set; }
+
     [JsonPropertyName("allowed_callers")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IEnumerable<string>? AllowedCallers { get; set; }
