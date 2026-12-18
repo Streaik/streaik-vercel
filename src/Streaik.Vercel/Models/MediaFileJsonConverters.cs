@@ -48,6 +48,7 @@ public sealed class VideoFileJsonConverter : JsonConverter<VideoFile>
             return new VideoFileUrl
             {
                 Url = MediaFileJson.RequiredString(root, "url", options),
+                MediaType = MediaFileJson.OptionalString(root, "mediaType", options),
                 ProviderOptions = MediaFileJson.ReadProviderOptions(root, options)
             };
 
@@ -63,7 +64,7 @@ public sealed class VideoFileJsonConverter : JsonConverter<VideoFile>
 
     public override void Write(Utf8JsonWriter writer, VideoFile value, JsonSerializerOptions options)
         => MediaFileJson.Write(writer, value.Type, value is VideoFileUrl url ? url.Url : null,
-            value.MediaType, value.Data, value.ProviderOptions, options);
+            value.MediaType, value.Data, value.ProviderOptions, options, includeUrlMediaType: true);
 }
 
 internal static class MediaFileJson
@@ -145,7 +146,8 @@ internal static class MediaFileJson
         string? mediaType,
         string? data,
         Dictionary<string, JsonElement>? providerOptions,
-        JsonSerializerOptions options)
+        JsonSerializerOptions options,
+        bool includeUrlMediaType = false)
     {
         var error = Validate(type, url, mediaType, data).FirstOrDefault();
         if (error is not null)
@@ -157,6 +159,8 @@ internal static class MediaFileJson
             if (string.IsNullOrWhiteSpace(url))
                 throw new JsonException("URL media input requires a non-empty 'url'.");
             writer.WriteString("url", url);
+            if (includeUrlMediaType && mediaType is not null)
+                writer.WriteString("mediaType", mediaType);
         }
         else
         {
