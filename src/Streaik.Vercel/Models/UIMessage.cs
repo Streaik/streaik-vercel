@@ -597,7 +597,7 @@ public sealed record FinishMessageMetadata
     public required string Model { get; init; }
 
     [JsonPropertyName("usage")]
-    public required Usage Usage { get; init; }
+    public required Usage? Usage { get; init; }
 
     [JsonPropertyName("timestamp")]
     public required DateTimeOffset Timestamp { get; init; }
