@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Streaik.Vercel.Models;
 
 /// <summary>
-/// Vercel Model Gateway v3 compatible request DTO for <c>POST /api/speech</c>.
+/// Vercel Model Gateway v4 compatible request DTO for <c>POST /api/speech</c>.
 /// <para>
 /// This JSON shape is a public, contract-locked surface. Do not rename properties, change casing,
 /// alter types, or restructure this DTO.
@@ -45,7 +45,7 @@ public class SpeechRequest
 }
 
 /// <summary>
-/// Vercel Model Gateway v3 compatible response DTO for <c>POST /v1/audio/speech</c>.
+/// Vercel Model Gateway v4 compatible response DTO for <c>POST /v1/audio/speech</c>.
 /// </summary>
 public class SpeechResponse
 {
@@ -68,6 +68,13 @@ public class SpeechResponse
     [JsonPropertyName("request")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SpeechRequestItem? Request { get; set; }
+
+    /// <summary>
+    /// Usage information reported by the provider in its native JSON shape.
+    /// </summary>
+    [JsonPropertyName("usage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Usage { get; set; }
 
 }
 public class SpeechRequestItem
