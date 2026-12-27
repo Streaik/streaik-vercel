@@ -59,6 +59,7 @@ public sealed class DecisionBooleanCriteriaJsonConverter : JsonConverter<Decisio
 public abstract class DecisionVariantJsonConverter<T> : JsonConverter<T>
 {
     protected abstract Type GetVariantType(string? type);
+    protected virtual void Validate(T value) { }
 
     public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
@@ -69,12 +70,52 @@ public abstract class DecisionVariantJsonConverter<T> : JsonConverter<T>
             || discriminator.ValueKind != JsonValueKind.String)
             throw new JsonException("A decision variant requires a string 'type' discriminator.");
 
-        return (T)(root.Deserialize(GetVariantType(discriminator.GetString()), options)
+        var value = (T)(root.Deserialize(GetVariantType(discriminator.GetString()), options)
             ?? throw new JsonException("Decision variant cannot be null."));
+        Validate(value);
+        return value;
     }
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
         => JsonSerializer.Serialize(writer, value, value!.GetType(), options);
+}
+
+public sealed class DecisionStatePartJsonConverter : DecisionVariantJsonConverter<DecisionStatePart>
+{
+    protected override Type GetVariantType(string? type) => type switch
+    {
+        "text" => typeof(DecisionTextPart),
+        "file" => typeof(DecisionFilePart),
+        "json" => typeof(DecisionJsonPart),
+        _ => throw new JsonException($"Unsupported decision state part type '{type}'.")
+    };
+
+    protected override void Validate(DecisionStatePart value)
+    {
+        if (value is DecisionTextPart { Text: null } or DecisionFilePart { MediaType: null } or DecisionFilePart { Data: null })
+            throw new JsonException("Required decision state part fields cannot be null.");
+    }
+}
+
+public sealed class DecisionFileDataJsonConverter : DecisionVariantJsonConverter<DecisionFileData>
+{
+    protected override Type GetVariantType(string? type) => type switch
+    {
+        "data" => typeof(DecisionFileBytes),
+        "url" => typeof(DecisionFileUrl),
+        "reference" => typeof(DecisionFileReference),
+        "text" => typeof(DecisionFileText),
+        _ => throw new JsonException($"Unsupported decision file data type '{type}'.")
+    };
+
+    protected override void Validate(DecisionFileData value)
+    {
+        if (value is DecisionFileBytes { Data: null } or DecisionFileText { Text: null }
+            or DecisionFileUrl { Url.IsAbsoluteUri: not true } or DecisionFileUrl { Url: null }
+            or DecisionFileReference { Reference: null }
+            || value is DecisionFileReference reference && (reference.Reference.ContainsKey("type") || reference.Reference.Values.Any(id => id is null)))
+            throw new JsonException("Invalid decision file data.");
+    }
 }
 
 public sealed class DecisionQuestionJsonConverter : DecisionVariantJsonConverter<DecisionQuestion>

@@ -4,19 +4,15 @@ using System.Text.Json.Serialization;
 namespace Streaik.Vercel.Models;
 
 /// <summary>AI SDK DecisionModelV4 wire request for POST /api/decisions, with a gateway model ID.</summary>
-public sealed class DecisionRequest
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed class DecisionRequest : IJsonOnDeserialized
 {
     [JsonPropertyName("model")]
     public string Model { get; set; } = null!;
 
-    /// <summary>One shared state, including when its value is an array.</summary>
     [JsonPropertyName("state")]
-    public DecisionInput State { get; set; } = null!;
-
-    /// <summary>"sdk" explicitly selects AI SDK state parts. Omitted means legacy JSON evidence.</summary>
-    [JsonPropertyName("stateFormat")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? StateFormat { get; set; }
+    [JsonRequired]
+    public IReadOnlyList<DecisionStatePart> State { get; set; } = [];
 
     [JsonPropertyName("maxOutputTokens")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -24,9 +20,15 @@ public sealed class DecisionRequest
 
     [JsonPropertyName("reasoning")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public JsonElement? Reasoning { get; set; }
+    public string? Reasoning
+    {
+        get;
+        set => field = value is null or "provider-default" or "none" or "minimal" or "low" or "medium" or "high" or "xhigh" or "max"
+            ? value : throw new JsonException("Invalid V4 reasoning effort.");
+    }
 
     [JsonPropertyName("questions")]
+    [JsonRequired]
     public Dictionary<string, DecisionQuestion> Questions { get; set; } = [];
 
     [JsonPropertyName("headers")]
@@ -38,6 +40,13 @@ public sealed class DecisionRequest
     public Dictionary<string, JsonElement>? ProviderOptions { get; set; }
 
     // AbortSignal is a client-side object; cancellation uses the HTTP request token.
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        if (State is null || State.Any(part => part is null))
+            throw new JsonException("Decision state must be an array of typed parts.");
+        if (Questions is null || Questions.Values.Any(question => question is null))
+            throw new JsonException("Decision questions must be an object of typed questions.");
+    }
 }
 
 /// <summary>A string, JSON object, or JSON array; arbitrary structured JSON is preserved.</summary>
@@ -93,7 +102,6 @@ public sealed class DecisionBooleanQuestion() : DecisionQuestion("boolean")
     public DecisionBooleanCriteria? Criteria { get; set; }
 }
 
-/// <summary>Instructions are required for this variant; provider capability is checked separately.</summary>
 public sealed class DecisionBoxQuestion() : DecisionQuestion("box");
 
 [JsonConverter(typeof(DecisionBooleanCriteriaJsonConverter))]
