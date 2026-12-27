@@ -155,7 +155,7 @@ public sealed class TranscriptionFinishPart : StreamingTranscriptionPart
 
     [JsonPropertyName("usage")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Dictionary<string, JsonElement>? Usage { get; set; }
+    public JsonElement? Usage { get; set; }
 
     [JsonPropertyName("providerMetadata")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

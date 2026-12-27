@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Streaik.Vercel.Models;
 
 /// <summary>
-/// Vercel Model Gateway v3 compatible request DTO for <c>POST /v1/audio/transcriptions</c>.
+/// Vercel Model Gateway v4 compatible request DTO for <c>POST /api/transcriptions</c>.
 /// <para>
 /// This JSON shape is a public, contract-locked surface. Do not rename properties, change casing,
 /// alter types, or restructure this DTO.
@@ -27,6 +27,16 @@ public class TranscriptionRequest
     /// </summary>
     [JsonPropertyName("mediaType")]
     public string MediaType { get; set; } = null!;
+
+    /// <summary>
+    /// Word and segment timings to request ("word" or "segment").
+    /// Explicit provider options take precedence.
+    /// Supporting adapters warn when a requested granularity is unavailable.
+    /// An empty array requests no additional timing detail.
+    /// </summary>
+    [JsonPropertyName("timestampGranularities")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IEnumerable<string>? TimestampGranularities { get; set; }
 
     [JsonPropertyName("providerOptions")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -62,6 +72,21 @@ public class TranscriptionResponse
 
     [JsonPropertyName("response")]
     public ResponseData Response { get; set; } = default!;
+
+    /// <summary>
+    /// Word-level timings reported by the provider.
+    /// Omitted when unavailable.
+    /// </summary>
+    [JsonPropertyName("words")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IEnumerable<TranscriptionSegment>? Words { get; set; }
+
+    /// <summary>
+    /// Usage information reported by the provider in its native JSON shape.
+    /// </summary>
+    [JsonPropertyName("usage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Usage { get; set; }
 
     /**
         * Optional request information for telemetry and debugging purposes.
