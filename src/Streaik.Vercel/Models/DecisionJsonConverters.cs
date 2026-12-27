@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -94,6 +95,9 @@ public sealed class DecisionStatePartJsonConverter : DecisionVariantJsonConverte
     {
         if (value is DecisionTextPart { Text: null } or DecisionFilePart { MediaType: null } or DecisionFilePart { Data: null })
             throw new JsonException("Required decision state part fields cannot be null.");
+        var options = value switch { DecisionTextPart text => text.ProviderOptions, DecisionFilePart file => file.ProviderOptions, _ => null };
+        if (options?.Values.Any(option => option.ValueKind != JsonValueKind.Object) == true)
+            throw new JsonException("Decision part providerOptions must be an object of provider option objects.");
     }
 }
 
@@ -110,9 +114,10 @@ public sealed class DecisionFileDataJsonConverter : DecisionVariantJsonConverter
 
     protected override void Validate(DecisionFileData value)
     {
-        if (value is DecisionFileBytes { Data: null } or DecisionFileText { Text: null }
-            or DecisionFileUrl { Url.IsAbsoluteUri: not true } or DecisionFileUrl { Url: null }
+        if (value is DecisionFileText { Text: null }
+            or DecisionFileUrl { Url: not { IsAbsoluteUri: true } }
             or DecisionFileReference { Reference: null }
+            || value is DecisionFileBytes bytes && (bytes.Data is null || !Base64.IsValid(bytes.Data))
             || value is DecisionFileReference reference && (reference.Reference.ContainsKey("type") || reference.Reference.Values.Any(id => id is null)))
             throw new JsonException("Invalid decision file data.");
     }
